@@ -150,6 +150,13 @@ namespace Jsonata.Net.Native.Impl
                     }
                     flags = this.path.Substring(start, this.position - start) + 'g';
                     RegexOptions _flags = RegexOptions.Compiled;
+#if NET7_0_OR_GREATER
+                    // NonBacktracking guards against ReDoS from user-supplied regex literals; it
+                    // rejects constructs it can't run in linear time (e.g. backreferences,
+                    // lookaround) by throwing, which propagates the same way a malformed-pattern
+                    // exception from the Regex constructor below already would.
+                    _flags |= RegexOptions.NonBacktracking;
+#endif
                     if (flags.Contains('i'))
                     {
                         _flags |= RegexOptions.IgnoreCase;
