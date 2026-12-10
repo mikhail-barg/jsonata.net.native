@@ -60,7 +60,7 @@ namespace Jsonata.Net.Native.Impl
                     if (exprBlock.expressions.Count > 0)
                     {
                         exprBlock.tuple = true;
-                        slot = this.seekParent(exprBlock.expressions[^1], slot);
+                        slot = this.seekParent(exprBlock.expressions[exprBlock.expressions.Count - 1], slot);
                     }
                 }
                 break;
@@ -219,7 +219,7 @@ namespace Jsonata.Net.Native.Impl
                         firststep.consarray = true;
                     }
                     // if the last step is an array constructor, flag it so it doesn't flatten
-                    Node laststep = resultPath.steps[^1];
+                    Node laststep = resultPath.steps[resultPath.steps.Count - 1];
                     if (laststep.type == SymbolType._unary_array)
                     {
                         laststep.consarray = true;
@@ -239,7 +239,7 @@ namespace Jsonata.Net.Native.Impl
                     bool typeIsStages;      //if false -> type is 'predicate'
                     if (result.type == SymbolType.path)
                     {
-                        step = ((PathRuntimeNode)result).steps[^1];
+                        step = ((PathRuntimeNode)result).steps[((PathRuntimeNode)result).steps.Count - 1];
                         typeIsStages = true;  // type = 'stages'
                     }
                     else
@@ -330,7 +330,7 @@ namespace Jsonata.Net.Native.Impl
                     Node step = result;
                     if (result.type == SymbolType.path)
                     {
-                        step = ((PathRuntimeNode)result).steps[^1];
+                        step = ((PathRuntimeNode)result).steps[((PathRuntimeNode)result).steps.Count - 1];
                     }
                     // throw error if there are any predicates defined at this point
                     // at this point the only type of stages can be predicates
@@ -358,7 +358,7 @@ namespace Jsonata.Net.Native.Impl
                     Node step;
                     if (result.type == SymbolType.path)
                     {
-                        step = ((PathRuntimeNode)result).steps[^1];
+                        step = ((PathRuntimeNode)result).steps[((PathRuntimeNode)result).steps.Count - 1];
                     }
                     else
                     {
@@ -685,7 +685,7 @@ namespace Jsonata.Net.Native.Impl
                 int length = blockExpr.expressions.Count;
                 if (length > 0)
                 {
-                    blockExpr.expressions[^1] = this.tailCallOptimize(blockExpr.expressions[^1]);
+                    blockExpr.expressions[length - 1] = this.tailCallOptimize(blockExpr.expressions[length - 1]);
                 }
                 result = blockExpr;
             }
