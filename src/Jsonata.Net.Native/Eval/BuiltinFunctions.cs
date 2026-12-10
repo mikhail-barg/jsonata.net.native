@@ -1380,16 +1380,16 @@ namespace Jsonata.Net.Native.Eval
                         result[offset++] = token;
                     }
                 }
-                else if (comparator(left[0], right[0])) // invoke the comparator function
+                else if (comparator(left.Array![left.Offset], right.Array![right.Offset])) // invoke the comparator function
                 { 
                     // if it returns true - swap left and right
-                    result[offset++] = right[0];
+                    result[offset++] = right.Array![right.Offset];
                     merge_iter(result, offset, left, new ArraySegment<JToken>(right.Array!, right.Offset + 1, right.Count - 1));
                 }
                 else
                 {
                     // otherwise keep the same order
-                    result[offset++] = left[0];
+                    result[offset++] = left.Array![left.Offset];
                     merge_iter(result, offset, new ArraySegment<JToken>(left.Array!, left.Offset + 1, left.Count - 1), right);
                 }
             }
@@ -1403,7 +1403,7 @@ namespace Jsonata.Net.Native.Eval
                 }
                 else if (array.Count == 1)
                 {
-                    result[0] = array[0];
+                    result[0] = array.Array![array.Offset];
                     return result;
                 }
                 else
