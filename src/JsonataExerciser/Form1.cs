@@ -1,8 +1,13 @@
-﻿using Jsonata.Net.Native;
+﻿using CsvHelper;
+using Jsonata.Net.Native;
 using Jsonata.Net.Native.Json;
 using Jsonata.Net.Native.JsonNet;
 using Jsonata.Net.Native.SystemTextJson;
 using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace JsonataExerciser
@@ -18,6 +23,11 @@ namespace JsonataExerciser
         private JsonataQuery? m_query = null;
         private bool m_ignoreTextChanges = false;
         private OutputProcessingMode m_outputProcessingMode = OutputProcessingMode.Default;
+        private readonly CsvWriterOptions m_csvWriterOptionsInvariant = new CsvWriterOptions();
+        private readonly CsvWriterOptions m_csvWriterOptionsLocalCulture = new CsvWriterOptions {
+            FormatProvider = CultureInfo.CurrentCulture,
+            Separator = ';'
+        };
 
         public Form1()
         {
@@ -35,6 +45,8 @@ namespace JsonataExerciser
             outputModeComboBox.Items.Add(new OutputProcessingItem(OutputProcessingMode.Default, "Jsonata.Net.Native"));
             outputModeComboBox.Items.Add(new OutputProcessingItem(OutputProcessingMode.Newtonsoft, "Json.Net (Newtonsoft.Json)"));
             outputModeComboBox.Items.Add(new OutputProcessingItem(OutputProcessingMode.SystemTextJson, "System.Text.Json"));
+            outputModeComboBox.Items.Add(new OutputProcessingItem(OutputProcessingMode.CsvInvariantCulture, "CSV (invariant culture)"));
+            outputModeComboBox.Items.Add(new OutputProcessingItem(OutputProcessingMode.CsvCurrentCulture, "CSV (current culture)"));
             outputModeComboBox.SelectedIndex = 0;
             outputModeComboBox.EndUpdate();
 
@@ -173,6 +185,36 @@ namespace JsonataExerciser
             TryApplyQuery();
         }
 
+        private string ConvertToCsv(JToken data, bool invariant)
+        {
+            JArray array;
+            switch (data.Type)
+            {
+            case JTokenType.Object:
+                {
+                    array = new JArray();
+                    array.Add(data);
+                }
+                break;
+            case JTokenType.Array:
+                array = (JArray)data;
+                break;
+            default:
+                return data.ToFlatString();
+            }
+
+            IEnumerable<object> records = array.ChildrenTokens.Select(t => t.ToObject<object>());
+
+            using StringWriter writer = new StringWriter();
+            using (CsvWriter csv = CsvWriter.Create(writer, options: invariant? this.m_csvWriterOptionsInvariant:this.m_csvWriterOptionsLocalCulture))
+            {
+                csv.WriteRecords(records);
+            }
+
+            string csvString = writer.ToString();
+            return csvString;
+        }
+
         private void TryApplyQuery()
         {
             if (this.m_datasetJson == null || this.m_query == null)
@@ -211,6 +253,12 @@ namespace JsonataExerciser
                             resultText = stJson.ToJsonString(this.m_stJsonSerializerOptions);
                         }
                     }
+                    break;
+                case OutputProcessingMode.CsvInvariantCulture:
+                    resultText = this.ConvertToCsv(result, invariant:true);
+                    break;
+                case OutputProcessingMode.CsvCurrentCulture:
+                    resultText = this.ConvertToCsv(result, invariant: false);
                     break;
                 default:
                     throw new NotSupportedException("Should not happen: " + this.m_outputProcessingMode);
@@ -266,7 +314,9 @@ namespace JsonataExerciser
         {
             Default,
             Newtonsoft,
-            SystemTextJson
+            SystemTextJson,
+            CsvInvariantCulture,
+            CsvCurrentCulture
         }
 
         private sealed class OutputProcessingItem
